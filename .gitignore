@@ -1,0 +1,20 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*firebase-adminsdk*.json
+service-account*.json
+*.jks
+*.keystore
+key.properties
+
+# Kept out of the public repo; each member downloads it from Firebase
+google-services.json
+GoogleService-Info.plist
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
