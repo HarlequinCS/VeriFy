@@ -28,6 +28,14 @@ class Trending {
   final Map<String, int> domains;
 }
 
+/// How many checks of one kind the account has left today.
+class CheckLimit {
+  const CheckLimit({required this.limit, required this.remaining});
+
+  final int limit;
+  final int remaining;
+}
+
 class ApiClient {
   ApiClient({required this.getToken, http.Client? client})
     : _client = client ?? http.Client();
@@ -46,6 +54,16 @@ class ApiClient {
 
   Future<ScanResult> scanUrl(String url) async =>
       ScanResult.fromMap(await _send('scan/url', {'url': url}));
+
+  /// Keyed by 'message', 'link' and 'image'.
+  Future<Map<String, CheckLimit>> limits() async {
+    final body = await _send('scan/limits');
+    return {
+      for (final MapEntry(:key, :value) in body.entries)
+        if (value case {'limit': int limit, 'remaining': int remaining})
+          key: CheckLimit(limit: limit, remaining: remaining),
+    };
+  }
 
   Future<String> report(String content, String scamType) async {
     final body = await _send('reports', {

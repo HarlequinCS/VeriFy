@@ -82,6 +82,7 @@ Future<FakeHistory> _pump(
   AuthUser? user = _user,
   MockClientHandler? api,
   String? imageText,
+  MockClientHandler? limits,
 }) async {
   final history = FakeHistory();
   await tester.pumpWidget(
@@ -89,7 +90,11 @@ Future<FakeHistory> _pump(
       auth: FakeAuth(user),
       api: ApiClient(
         getToken: () async => 'token',
-        client: MockClient(api ?? (_) async => http.Response('{}', 200)),
+        client: MockClient(
+          (request) => request.url.path == '/api/scan/limits'
+              ? (limits ?? (_) async => http.Response('{}', 404))(request)
+              : (api ?? (_) async => http.Response('{}', 200))(request),
+        ),
       ),
       history: history,
       images: FakeImages(imageText),
@@ -148,6 +153,53 @@ void main() {
     expect(find.text('Likely scam'), findsOneWidget);
     expect(find.text('It asks for a code'), findsOneWidget);
     expect(find.textContaining('Partial result'), findsOneWidget);
+  });
+
+  testWidgets('shows the checks left today and updates them', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.reset);
+    var messages = 1;
+    await _pump(
+      tester,
+      imageText: 'Send your OTP',
+      limits: (_) async => http.Response(
+        jsonEncode({
+          'message': {'limit': 10, 'remaining': messages},
+          'link': {'limit': 10, 'remaining': 7},
+          'image': {'limit': 5, 'remaining': 4},
+        }),
+        200,
+      ),
+      api: (_) async {
+        messages--;
+        return http.Response('{}', 200);
+      },
+    );
+    expect(find.text('1 of 10 message checks left today'), findsOneWidget);
+    await tester.tap(find.text('Link'));
+    await tester.pumpAndSettle();
+    expect(find.text('7 of 10 link checks left today'), findsOneWidget);
+
+    await tester.tap(find.text('Message'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Hello');
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check now'));
+    await tester.tap(find.text('Check now'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, 600));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No message checks left'), findsOneWidget);
+
+    await tester.tap(find.text('Image'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose image'));
+    await tester.pumpAndSettle();
+    expect(find.text('4 of 5 image checks left today'), findsOneWidget);
   });
 
   testWidgets('explains when the API is unreachable', (tester) async {

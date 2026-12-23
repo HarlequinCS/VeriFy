@@ -37,6 +37,11 @@ class ScanController extends Controller
         return $this->respond($request, 'url', $url, 'link');
     }
 
+    public function limits(Request $request): JsonResponse
+    {
+        return response()->json($this->quota->remaining($request->attributes->get('firebase_uid')));
+    }
+
     private function respond(Request $request, string $kind, string $content, string $quota): JsonResponse
     {
         $this->quota->use($request->attributes->get('firebase_uid'), $quota);

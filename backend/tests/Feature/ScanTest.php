@@ -155,6 +155,28 @@ class ScanTest extends TestCase
         $send('message')->assertOk();
     }
 
+    public function test_remaining_checks_are_reported_per_account(): void
+    {
+        $this->fakeServices(0);
+        $this->getJson('/api/scan/limits')->assertUnauthorized();
+
+        $this->postJson('/api/scan/message', ['text' => 'Hello'], $this->token('a'))->assertOk();
+        $this->postJson('/api/scan/message', ['text' => 'Hello', 'source' => 'image'], $this->token('a'))->assertOk();
+
+        // Asking for the limits must not use up a check.
+        for ($i = 0; $i < 2; $i++) {
+            $this->getJson('/api/scan/limits', $this->token('a'))->assertOk()->assertExactJson([
+                'message' => ['limit' => 10, 'remaining' => 9],
+                'link' => ['limit' => 10, 'remaining' => 10],
+                'image' => ['limit' => 5, 'remaining' => 4],
+            ]);
+        }
+        $this->getJson('/api/scan/limits', $this->token('b'))->assertJsonPath('message.remaining', 10);
+
+        $this->travelTo(now('Asia/Kuala_Lumpur')->addDay()->setTime(0, 1));
+        $this->getJson('/api/scan/limits', $this->token('a'))->assertJsonPath('message.remaining', 10);
+    }
+
     public function test_invalid_input_does_not_use_up_a_check(): void
     {
         config(['verify.daily_scan_limits.link' => 1]);

@@ -28,11 +28,38 @@ class _ScanTabState extends State<ScanTab> {
   bool _busy = false;
   bool _fromImage = false;
   String? _error;
+  Map<String, CheckLimit> _limits = const {};
+  late final AppLifecycleListener _lifecycle;
 
   bool get _isLink => _mode == _Mode.link;
 
+  /// Text read from an image counts as an image check.
+  String get _limitType => _isLink
+      ? 'link'
+      : _mode == _Mode.image || _fromImage
+      ? 'image'
+      : 'message';
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _loadLimits);
+    _loadLimits();
+  }
+
+  Future<void> _loadLimits() async {
+    try {
+      final limits = await widget.api.limits();
+      if (mounted) setState(() => _limits = limits);
+    } on ApiException {
+      // Only a hint: the server still enforces the limits.
+      if (mounted) setState(() => _limits = const {});
+    }
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
     _input.dispose();
     super.dispose();
   }
@@ -99,6 +126,7 @@ class _ScanTabState extends State<ScanTab> {
           ? await widget.api.scanUrl(text)
           : await widget.api.scanMessage(text, fromImage: _fromImage);
       if (!mounted) return;
+      _loadLimits();
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => ResultScreen(result: result, api: widget.api),
@@ -106,6 +134,7 @@ class _ScanTabState extends State<ScanTab> {
       );
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
+      _loadLimits();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -147,6 +176,23 @@ class _ScanTabState extends State<ScanTab> {
                   });
                 },
         ),
+        if (_limits[_limitType] case final limit?)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              limit.remaining == 0
+                  ? 'No $_limitType checks left today. Resets at midnight.'
+                  : '${limit.remaining} of ${limit.limit} $_limitType checks '
+                        'left today',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: limit.remaining == 0
+                    ? Theme.of(context).colorScheme.error
+                    : null,
+              ),
+            ),
+          ),
         SizedBox(height: compact ? 12 : 22),
         ...(_mode == _Mode.image ? _imageInput() : _textInput()),
       ],
