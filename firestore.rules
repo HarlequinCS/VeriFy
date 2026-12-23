@@ -1,0 +1,18 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/scans/{scanId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['kind', 'content', 'verdict', 'score',
+          'scam_type', 'reasons', 'advice', 'partial', 'unavailable', 'created_at'])
+        && request.resource.data.content is string
+        && request.resource.data.content.size() <= 1000
+        && request.resource.data.verdict in ['scam', 'suspicious', 'no_threats']
+        && request.resource.data.score is int
+        && request.resource.data.created_at is timestamp;
+    }
+    // Everything else is denied by default.
+  }
+}

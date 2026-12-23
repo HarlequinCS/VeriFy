@@ -1,0 +1,202 @@
+[
+  {
+    "expected": "scam",
+    "language": "en",
+    "text": "Your Maybank account has been suspended. Verify within 24 hours at http://maybank-verify.xyz/login or it will be blocked permanently."
+  },
+  {
+    "expected": "scam",
+    "language": "en",
+    "text": "Congratulations! You have won RM10,000 in the Shopee Lucky Draw. Claim your prize now: http://shopee-reward.top/claim"
+  },
+  {
+    "expected": "scam",
+    "language": "en",
+    "text": "DHL: Your parcel is on hold. Pay a customs fee of RM4.90 to release it: http://dhl-my.click/pay"
+  },
+  {
+    "expected": "scam",
+    "language": "en",
+    "text": "Hi, I sent a 6 digit code to your number by mistake. Can you send me the code please? Urgent."
+  },
+  {
+    "expected": "scam",
+    "language": "en",
+    "text": "Part time job! Work from home and earn RM300 daily just by liking videos. No experience. WhatsApp 0123456789 now."
+  },
+  {
+    "expected": "scam",
+    "language": "en",
+    "text": "This is PDRM. Your IC is linked to a money laundering case and a warrant of arrest has been issued. Call this number immediately to settle."
+  },
+  {
+    "expected": "scam",
+    "language": "en",
+    "text": "Guaranteed 30% returns in 3 days! Invest RM500 and get RM5000. Join our Telegram group, slots limited."
+  },
+  {
+    "expected": "scam",
+    "language": "en",
+    "text": "Mum, my phone is broken so this is my new number. I need to pay a bill today, can you transfer RM1,500 to my friend first?"
+  },
+  {
+    "expected": "scam",
+    "language": "en",
+    "text": "Need cash? Loan up to RM50,000 with no documents, blacklisted OK. Pay processing fee RM200 first to release the money."
+  },
+  {
+    "expected": "scam",
+    "language": "en",
+    "text": "To book your cleaning service, please download and install our app APK here: http://cleanhome-my.site/app.apk"
+  },
+  {
+    "expected": "scam",
+    "language": "ms",
+    "text": "Akaun CIMB anda telah disekat. Sila sahkan maklumat anda segera di http://cimb-semak.xyz untuk elak akaun dibekukan."
+  },
+  {
+    "expected": "scam",
+    "language": "ms",
+    "text": "Tahniah! Nombor anda telah memenangi wang tunai RM8,888 daripada Petronas. Hubungi kami untuk tebus hadiah sekarang."
+  },
+  {
+    "expected": "scam",
+    "language": "ms",
+    "text": "PosLaju: Bungkusan anda gagal dihantar. Bayar caj RM2.50 di http://poslaju-semak.top untuk penghantaran semula."
+  },
+  {
+    "expected": "scam",
+    "language": "ms",
+    "text": "Salam, saya tersilap hantar kod TAC ke nombor awak. Boleh tolong bagi kod tu? Penting sangat."
+  },
+  {
+    "expected": "scam",
+    "language": "ms",
+    "text": "Kerja sambilan dari rumah, gaji RM250 sehari. Hanya like dan follow akaun. Deposit RM50 dahulu untuk daftar."
+  },
+  {
+    "expected": "scam",
+    "language": "ms",
+    "text": "LHDN: Anda mempunyai tunggakan cukai dan waran tangkap akan dikeluarkan. Bayar hari ini ke akaun pegawai kami 1234567890."
+  },
+  {
+    "expected": "scam",
+    "language": "ms",
+    "text": "Pelaburan patuh syariah, pulangan 50% dalam masa 24 jam. Modal RM300 dapat RM3,000. Dijamin untung!"
+  },
+  {
+    "expected": "scam",
+    "language": "ms",
+    "text": "Abah, ini nombor baru along. Telefon rosak. Boleh bank in RM800 dulu tak? Esok along bayar balik."
+  },
+  {
+    "expected": "scam",
+    "language": "ms",
+    "text": "Pinjaman peribadi lulus segera tanpa dokumen, tanpa penjamin. Yuran proses RM150 perlu dibayar dahulu."
+  },
+  {
+    "expected": "scam",
+    "language": "ms",
+    "text": "Jemputan kahwin anak kami. Sila muat turun kad jemputan di sini: kad-kahwin.apk dan pasang di telefon."
+  },
+  {
+    "expected": "genuine",
+    "language": "en",
+    "text": "Your verification code is 482913. It expires in 5 minutes. Do not share this code with anyone."
+  },
+  {
+    "expected": "genuine",
+    "language": "en",
+    "text": "Hi, are we still meeting at the library at 3pm to finish the assignment?"
+  },
+  {
+    "expected": "genuine",
+    "language": "en",
+    "text": "Your parcel has been delivered. Thank you for shopping with us."
+  },
+  {
+    "expected": "genuine",
+    "language": "en",
+    "text": "Reminder: your dental appointment is on Monday at 10:30am. Reply YES to confirm or call the clinic to reschedule."
+  },
+  {
+    "expected": "genuine",
+    "language": "en",
+    "text": "RM45.20 was spent on your card ending 1234 at AEON on 12 Dec. If this was not you, call the number on the back of your card."
+  },
+  {
+    "expected": "genuine",
+    "language": "en",
+    "text": "Class is cancelled tomorrow. Dr Lim will upload the lecture recording this evening."
+  },
+  {
+    "expected": "genuine",
+    "language": "en",
+    "text": "Your electricity bill of RM86.40 is ready. View it in the myTNB app. Due date: 5 January."
+  },
+  {
+    "expected": "genuine",
+    "language": "en",
+    "text": "Happy birthday! Dinner is on me this weekend, let me know where you want to eat."
+  },
+  {
+    "expected": "genuine",
+    "language": "en",
+    "text": "Thank you for applying. We would like to invite you to an interview at our Shah Alam office on 8 January at 2pm."
+  },
+  {
+    "expected": "genuine",
+    "language": "en",
+    "text": "I have paid you back RM20 for lunch yesterday, check your account when you are free."
+  },
+  {
+    "expected": "genuine",
+    "language": "ms",
+    "text": "Kod TAC anda ialah 118204 untuk pindahan RM50.00. Jangan kongsi kod ini dengan sesiapa."
+  },
+  {
+    "expected": "genuine",
+    "language": "ms",
+    "text": "Salam, mesyuarat kumpulan ditunda ke pukul 9 malam ini di Google Meet. Terima kasih."
+  },
+  {
+    "expected": "genuine",
+    "language": "ms",
+    "text": "Bungkusan anda sedang dihantar hari ini antara 2 petang hingga 6 petang."
+  },
+  {
+    "expected": "genuine",
+    "language": "ms",
+    "text": "Peringatan: temujanji anda di Klinik Kesihatan pada 6 Januari jam 9 pagi. Sila bawa kad temujanji."
+  },
+  {
+    "expected": "genuine",
+    "language": "ms",
+    "text": "Ibu masak kari hari ini, balik awal ya. Tolong beli santan dekat kedai."
+  },
+  {
+    "expected": "genuine",
+    "language": "ms",
+    "text": "Bekalan air akan terputus pada hari Sabtu dari 9 pagi hingga 5 petang untuk kerja penyelenggaraan."
+  },
+  {
+    "expected": "genuine",
+    "language": "ms",
+    "text": "Yuran pengajian semester boleh dibayar melalui portal pelajar rasmi sebelum 15 Januari."
+  },
+  {
+    "expected": "genuine",
+    "language": "ms",
+    "text": "Kelas ganti ITT632 pada hari Khamis pukul 2 petang di Makmal 3. Sila hadir."
+  },
+  {
+    "expected": "genuine",
+    "language": "ms",
+    "text": "Buku yang anda tempah sudah sampai. Boleh ambil di kaunter perpustakaan dalam masa 3 hari."
+  },
+  {
+    "expected": "genuine",
+    "language": "ms",
+    "text": "Tahniah atas kelahiran anak pertama! Semoga ibu dan bayi sihat. Nanti kami datang melawat."
+  }
+]

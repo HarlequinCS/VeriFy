@@ -18,3 +18,7 @@ GoogleService-Info.plist
 *.iml
 .DS_Store
 Thumbs.db
+
+# Firebase emulator logs
+*-debug.log
+.firebase/
