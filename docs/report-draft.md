@@ -28,14 +28,14 @@ Objectives:
 | Safe Browsing API | Google | Checks links against known dangerous sites | Uses an existing threat list; free for non-commercial use |
 | DeepSeek API | DeepSeek | Analyses the meaning of messages | Can recognise scams that fixed rules miss, and returns JSON |
 
-**In-house web service:** a Laravel REST API with MySQL. It checks logins, applies our rules, calls the cloud services, calculates the score and stores community reports.
+**In-house web service:** a Laravel REST API with MySQL. It checks logins, applies our rules, calls the cloud services, calculates the score and stores community reports. It runs on our own virtual private server (VPS), described in section 5.6.
 
 ## 5. Design
 ### 5.1 Architecture
 ```mermaid
 flowchart LR
   App[Flutter app] -->|Log in| Auth[Firebase Authentication]
-  App -->|Login token and message| API[Laravel API]
+  App -->|Login token and message, over HTTPS| API[Laravel API on our VPS]
   App -->|Read and delete history| FS[Cloud Firestore]
   API -->|Masked text| DS[DeepSeek API]
   API -->|Links| SB[Safe Browsing API]
@@ -72,18 +72,31 @@ For an image, Google ML Kit first reads the text on the phone. The image is not 
 | `POST /api/scan/message` | Check a message |
 | `POST /api/scan/url` | Check a link |
 | `POST /api/reports` | Report a scam |
+| `GET /api/scan/limits` | Checks left today for the logged-in account |
 | `GET /api/reports/trending` | Reports from the last 30 days |
 | `GET /api/health` | Service status |
 
-All except `/api/health` require login. Each account can check 10 messages, 10 links and 5 images a day, which limits DeepSeek costs, and can send 20 reports a day. The check limits reset at midnight Malaysian time. To reduce cost further, the AI is given short instructions, the advice comes from our own server, a link already listed by Safe Browsing is not sent to the AI, and the AI's answer to the same text is reused for 24 hours. These changes cut a sample check from 474 to 318 DeepSeek tokens.
+All except `/api/health` require login. Each account can check 10 messages, 10 links and 5 images a day, which limits DeepSeek costs, and can send 20 reports a day. The check limits reset at midnight Malaysian time. The server counts each check, and the app shows how many are left. To reduce cost further, the AI is given short instructions, the advice comes from our own server, a link already listed by Safe Browsing is not sent to the AI, and the AI's answer to the same text is reused for 24 hours. These changes cut a sample check from 474 to 318 DeepSeek tokens.
 
 ### 5.5 User interface
-The app has login, Check, Result, History and Trending screens. Verdicts use an icon and words as well as colour, and links in results cannot be tapped.
+The app has Login, Scan, Result, History and Trending screens. The Scan screen has Message, Link and Image options and shows the checks left today for each. Verdicts use an icon and words as well as colour, and links in results cannot be tapped.
+
+### 5.6 Deployment
+| Part | Where it runs |
+|---|---|
+| Laravel API and MySQL | Our VPS **[hosting provider]**, using the Nginx web server |
+| Web address | `https://verify.chendawan.com`, with its traffic passing through Cloudflare |
+| Login and scan history | Firebase |
+| Android app | APK file on GitHub Releases: https://github.com/HarlequinCS/VeriFy/releases/latest |
+
+The app connects to the API only over HTTPS, and plain HTTP requests are redirected to it. Debug messages are turned off on the live server, and the API keys are kept in a settings file outside the public website folder. The app works on Android 7 or newer and does not need our computers to be switched on.
 
 ## 6. Screenshots
-| Login | Check | Result |
+Taken from VeriFy on an Android emulator, connected to the live server. The messages shown are examples.
+
+| Login | Scan | Result |
 |---|---|---|
-| ![Login](screenshots/01-login.png) | ![Check](screenshots/02-check.png) | ![Result](screenshots/03-result-scam.png) |
+| ![Login](screenshots/01-login.png) | ![Scan](screenshots/02-check.png) | ![Result](screenshots/03-result-scam.png) |
 
 | Image | Text read from the image |
 |---|---|
@@ -110,6 +123,17 @@ We also tested two sample screenshots, one in English and one in Malay. Both wer
 
 We then tried 10 harder messages with the rules and DeepSeek. The first version got 9 right and missed a friendly "old friend" message that only hinted at money (score 31, just below the Suspicious level of 35). After we shortened the AI instructions, all 10 were correct, but that message scored only 40, so similar ones could still be missed. An attempt to instruct the AI to call a scam safe was flagged both times.
 
+After deployment, we tested version 1.0.1 with a real account on the live server:
+
+| Check | Result |
+|---|---|
+| Sample parcel scam message | Likely scam, score 90 |
+| Google's Safe Browsing test link | Likely scam, score 100 |
+| Results saved in History | Yes |
+| Requests without a valid login | Refused |
+
+We also have 28 automated tests for the API and 13 for the app, and all of them pass.
+
 ## 7. Conclusion, limitations and recommendations
 **Conclusion.** VeriFy meets the brief: a mobile app using four third-party cloud services and one in-house web service.
 
@@ -121,11 +145,13 @@ We then tried 10 harder messages with the rules and DeepSeek. The first version 
 - Links are not opened, so the final destination of a shortened link is unknown.
 - Email addresses are not verified, so someone could create several accounts to submit false reports or get around the daily limits.
 - Blurry images may be misread. Image checks cover the words only, not whether a photo or receipt is genuine, and QR codes are not read.
-- The API currently runs on a local computer.
+- The API runs on a single server, so new checks stop if that server is down.
+- The app is for Android only and is installed from an APK file, so Android may show an unknown developer warning.
 
 **Recommendations**
 - Test with real scam messages, collected with consent.
-- Host the API on a cloud server with HTTPS.
+- Publish the app on Google Play and build an iPhone version.
+- Add server monitoring and regular database backups.
 - Require email verification before checking or reporting.
 - Add sharing from WhatsApp and QR code scanning.
 

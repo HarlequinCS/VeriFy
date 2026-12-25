@@ -22,4 +22,4 @@
 ## Before recording
 - Never show `.env`, API keys or private messages.
 - Each account gets 10 message, 10 link and 5 image checks a day, so don't use them up rehearsing.
-- Start MySQL and the API, and confirm there is no "Partial result" notice.
+- Open https://verify.chendawan.com/api/health and confirm the status is ok, then run one check and make sure there is no "Partial result" notice.
