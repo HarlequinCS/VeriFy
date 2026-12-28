@@ -28,12 +28,12 @@ class ScamAnalyzer
 
         $reasons = [...($ai['reasons'] ?? []), ...$rules['reasons']];
         if ($threat === true) {
-            array_unshift($reasons, 'Google Safe Browsing lists a link here as dangerous.');
+            array_unshift($reasons, __('Google Safe Browsing lists a link here as dangerous.'));
         }
 
         $unavailable = [];
         if ($ai === null && $threat !== true) {
-            $unavailable[] = 'AI analysis';
+            $unavailable[] = __('AI analysis');
         }
         if ($threat === null) {
             $unavailable[] = 'Google Safe Browsing';
@@ -86,7 +86,7 @@ class ScamAnalyzer
     private function advice(string $type): array
     {
         if ($type === 'none') {
-            return ['Stay careful: no checker can guarantee that something is safe.'];
+            return [__('Stay careful: no checker can guarantee that something is safe.')];
         }
 
         $first = match ($type) {
@@ -103,9 +103,9 @@ class ScamAnalyzer
         };
 
         return [
-            $first,
-            "Don't open the link, reply or send money.",
-            'If you have already paid, call your bank and the National Scam Response Centre at 997.',
+            __($first),
+            __("Don't open the link, reply or send money."),
+            __('If you have already paid, call your bank and the National Scam Response Centre at 997.'),
         ];
     }
 }

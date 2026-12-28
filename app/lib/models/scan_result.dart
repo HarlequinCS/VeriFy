@@ -1,15 +1,42 @@
 import 'package:flutter/material.dart';
 
+import '../glass.dart';
+import '../settings.dart';
+
 enum Verdict {
-  scam('Likely scam', Icons.dangerous, Color(0xFFB3261E)),
-  suspicious('Suspicious', Icons.warning_amber, Color(0xFF8A5000)),
-  noThreats('No threats found', Icons.verified_user, Color(0xFF1B6B3A));
+  scam(
+    'Likely scam',
+    'Mungkin scam',
+    Icons.dangerous,
+    Color(0xFFB3261E),
+    Color(0xffffa3a3),
+  ),
+  suspicious(
+    'Suspicious',
+    'Mencurigakan',
+    Icons.warning_amber,
+    Color(0xFF8A5000),
+    Color(0xffffc67a),
+  ),
+  noThreats(
+    'No threats found',
+    'Tiada ancaman ditemui',
+    Icons.verified_user,
+    Color(0xFF1B6B3A),
+    Color(0xff8fe3ac),
+  );
 
-  const Verdict(this.label, this.icon, this.color);
+  const Verdict(this._en, this._ms, this.icon, this._light, this._dark);
 
-  final String label;
+  final String _en;
+  final String _ms;
   final IconData icon;
-  final Color color;
+  final Color _light;
+  final Color _dark;
+
+  String label(BuildContext context) => context.tr(_en, _ms);
+  String get spoken => say(_en, _ms);
+  Color color(BuildContext context) => isDark(context) ? _dark : _light;
 
   // Unknown values are treated with caution, never as safe.
   static Verdict parse(Object? value) => switch (value) {
@@ -19,18 +46,25 @@ enum Verdict {
   };
 }
 
-const scamTypes = {
-  'phishing': 'Phishing',
-  'impersonation': 'Impersonation',
-  'parcel': 'Parcel scam',
-  'prize': 'Prize scam',
-  'job': 'Job scam',
-  'loan': 'Loan scam',
-  'investment': 'Investment scam',
-  'family_emergency': 'Fake family member',
-  'malicious_app': 'Harmful app',
-  'other': 'Other',
+const _scamTypes = {
+  'phishing': ('Phishing', 'Pancingan data'),
+  'impersonation': ('Impersonation', 'Penyamaran'),
+  'parcel': ('Parcel scam', 'Scam bungkusan'),
+  'prize': ('Prize scam', 'Scam hadiah'),
+  'job': ('Job scam', 'Scam kerja'),
+  'loan': ('Loan scam', 'Scam pinjaman'),
+  'investment': ('Investment scam', 'Scam pelaburan'),
+  'family_emergency': ('Fake family member', 'Ahli keluarga palsu'),
+  'malicious_app': ('Harmful app', 'Aplikasi berbahaya'),
+  'other': ('Other', 'Lain-lain'),
 };
+
+final scamTypeKeys = _scamTypes.keys.toList();
+
+String scamTypeLabel(BuildContext context, String key) {
+  final (english, malay) = _scamTypes[key] ?? _scamTypes['other']!;
+  return context.tr(english, malay);
+}
 
 class ScanResult {
   const ScanResult({

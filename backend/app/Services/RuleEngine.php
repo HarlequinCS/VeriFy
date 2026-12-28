@@ -23,7 +23,7 @@ class RuleEngine
             if (preg_match('~'.$pattern->regex.'~iu', $text) === 1) {
                 $score += $pattern->weight;
                 if ($pattern->weight > 0) {
-                    $reasons[] = $pattern->reason;
+                    $reasons[] = __($pattern->reason);
                 }
             }
         }
@@ -38,7 +38,7 @@ class RuleEngine
             $host = $this->links->host($url);
             if ($host !== null && Report::isDomainFlagged($host)) {
                 $reported = true;
-                $reasons[] = "Several VeriFy users have reported {$host}.";
+                $reasons[] = __('Several VeriFy users have reported :host.', ['host' => $host]);
             }
         }
 

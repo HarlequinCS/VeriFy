@@ -34,7 +34,7 @@ class ReportController extends Controller
         );
 
         return response()->json(
-            ['message' => $report->wasRecentlyCreated ? 'Report received.' : 'You have already reported this.'],
+            ['message' => $report->wasRecentlyCreated ? __('Report received.') : __('You have already reported this.')],
             $report->wasRecentlyCreated ? 201 : 200,
         );
     }

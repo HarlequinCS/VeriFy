@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
-
-import '../glass.dart';
-
 import 'package:flutter/services.dart';
 
+import '../glass.dart';
 import '../services/api_client.dart';
-import '../services/image_text_reader.dart';
+import '../services/auth_service.dart';
+import '../services/services.dart';
+import '../settings.dart';
 import 'result_screen.dart';
+import 'verify_email_screen.dart';
 
 enum _Mode { message, link, image }
 
 const _maxMessage = 5000;
 
 class ScanTab extends StatefulWidget {
-  const ScanTab({super.key, required this.api, required this.images});
+  const ScanTab({super.key, required this.services, required this.user});
 
-  final ApiClient api;
-  final ImageTextReader images;
+  final Services services;
+  final AuthUser user;
 
   @override
   State<ScanTab> createState() => _ScanTabState();
@@ -31,6 +32,8 @@ class _ScanTabState extends State<ScanTab> {
   Map<String, CheckLimit> _limits = const {};
   late final AppLifecycleListener _lifecycle;
 
+  ApiClient get _api => widget.services.api;
+
   bool get _isLink => _mode == _Mode.link;
 
   /// Text read from an image counts as an image check.
@@ -40,16 +43,41 @@ class _ScanTabState extends State<ScanTab> {
       ? 'image'
       : 'message';
 
+  String get _malayType => switch (_limitType) {
+    'link' => 'pautan',
+    'image' => 'imej',
+    _ => 'mesej',
+  };
+
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _loadLimits);
     _loadLimits();
+    widget.services.share.addListener(_takeShared);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _takeShared());
+  }
+
+  /// Fills in what another app shared. Nothing is sent until "Check now".
+  void _takeShared() {
+    if (!mounted || _busy) return;
+    final item = widget.services.share.take();
+    if (item?.text case final text?) {
+      final link = RegExp(r'^https?://\S+$').hasMatch(text);
+      _input.text = text.characters.take(_maxMessage).toString();
+      setState(() {
+        _mode = link ? _Mode.link : _Mode.message;
+        _fromImage = false;
+        _error = null;
+      });
+    } else if (item?.imagePath case final path?) {
+      _useImage(() => widget.services.images.readFile(path));
+    }
   }
 
   Future<void> _loadLimits() async {
     try {
-      final limits = await widget.api.limits();
+      final limits = await _api.limits();
       if (mounted) setState(() => _limits = limits);
     } on ApiException {
       // Only a hint: the server still enforces the limits.
@@ -59,6 +87,7 @@ class _ScanTabState extends State<ScanTab> {
 
   @override
   void dispose() {
+    widget.services.share.removeListener(_takeShared);
     _lifecycle.dispose();
     _input.dispose();
     super.dispose();
@@ -79,17 +108,23 @@ class _ScanTabState extends State<ScanTab> {
     });
   }
 
-  Future<void> _readImage({required bool fromCamera}) async {
+  Future<void> _readImage({required bool fromCamera}) =>
+      _useImage(() => widget.services.images.read(fromCamera: fromCamera));
+
+  Future<void> _useImage(Future<String?> Function() read) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final text = await widget.images.read(fromCamera: fromCamera);
+      final text = await read();
       if (!mounted || text == null) return;
       if (text.isEmpty) {
         setState(
-          () => _error = 'No text was found. Try a clearer or larger image.',
+          () => _error = context.tr(
+            'No text was found. Try a clearer or larger image.',
+            'Tiada teks ditemui. Cuba imej yang lebih jelas atau besar.',
+          ),
         );
         return;
       }
@@ -100,7 +135,12 @@ class _ScanTabState extends State<ScanTab> {
       });
     } on Exception {
       if (mounted) {
-        setState(() => _error = "Couldn't read that image. Try another one.");
+        setState(
+          () => _error = context.tr(
+            "Couldn't read that image. Try another one.",
+            'Imej itu tidak dapat dibaca. Cuba imej lain.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -111,8 +151,9 @@ class _ScanTabState extends State<ScanTab> {
     final text = _input.text.trim();
     if (text.isEmpty) {
       setState(
-        () =>
-            _error = _isLink ? 'Enter a link first.' : 'Enter a message first.',
+        () => _error = _isLink
+            ? context.tr('Enter a link first.', 'Masukkan pautan dahulu.')
+            : context.tr('Enter a message first.', 'Masukkan mesej dahulu.'),
       );
       return;
     }
@@ -123,13 +164,13 @@ class _ScanTabState extends State<ScanTab> {
     });
     try {
       final result = _isLink
-          ? await widget.api.scanUrl(text)
-          : await widget.api.scanMessage(text, fromImage: _fromImage);
+          ? await _api.scanUrl(text)
+          : await _api.scanMessage(text, fromImage: _fromImage);
       if (!mounted) return;
       _loadLimits();
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => ResultScreen(result: result, api: widget.api),
+          builder: (_) => ResultScreen(result: result, api: _api),
         ),
       );
     } on ApiException catch (e) {
@@ -152,7 +193,7 @@ class _ScanTabState extends State<ScanTab> {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: compact ? 550 : 315),
             child: Text(
-              'Check for scams',
+              context.tr('Check for scams', 'Semak scam'),
               style: TextStyle(
                 fontSize: compact ? 34 : 50,
                 height: 1.02,
@@ -165,7 +206,11 @@ class _ScanTabState extends State<ScanTab> {
         SizedBox(height: compact ? 12 : 26),
         GlassSelector(
           selected: _mode.index,
-          labels: const ['Message', 'Link', 'Image'],
+          labels: [
+            context.tr('Message', 'Mesej'),
+            context.tr('Link', 'Pautan'),
+            context.tr('Image', 'Imej'),
+          ],
           onChanged: _busy
               ? null
               : (index) {
@@ -181,9 +226,17 @@ class _ScanTabState extends State<ScanTab> {
             padding: const EdgeInsets.only(top: 10),
             child: Text(
               limit.remaining == 0
-                  ? 'No $_limitType checks left today. Resets at midnight.'
-                  : '${limit.remaining} of ${limit.limit} $_limitType checks '
-                        'left today',
+                  ? context.tr(
+                      'No $_limitType checks left today. Resets at midnight.',
+                      'Tiada lagi semakan $_malayType hari ini. Ditetapkan '
+                          'semula pada tengah malam.',
+                    )
+                  : context.tr(
+                      '${limit.remaining} of ${limit.limit} $_limitType checks '
+                          'left today',
+                      'Baki ${limit.remaining} daripada ${limit.limit} semakan '
+                          '$_malayType hari ini',
+                    ),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
@@ -194,29 +247,63 @@ class _ScanTabState extends State<ScanTab> {
             ),
           ),
         SizedBox(height: compact ? 12 : 22),
-        ...(_mode == _Mode.image ? _imageInput() : _textInput()),
+        ...(!widget.user.emailVerified
+            ? _verifyFirst()
+            : _mode == _Mode.image
+            ? _imageInput()
+            : _textInput()),
       ],
     );
   }
 
+  List<Widget> _verifyFirst() => [
+    Panel(
+      title: context.tr('Verify your email', 'Sahkan e-mel anda'),
+      children: [
+        Text(
+          context.tr(
+            'Open the link we sent to ${widget.user.email} to start checking.',
+            'Buka pautan yang dihantar ke ${widget.user.email} untuk mula '
+                'menyemak.',
+          ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: () => openPage(
+            context,
+            VerifyEmailScreen(
+              auth: widget.services.auth,
+              email: widget.user.email,
+            ),
+          ),
+          child: Text(context.tr('Continue', 'Teruskan')),
+        ),
+      ],
+    ),
+  ];
+
   List<Widget> _imageInput() {
     final theme = Theme.of(context);
     return [
-      const Text(
-        'Choose a screenshot or photo of the message. You can check the text '
-        'before it is sent.',
+      Text(
+        context.tr(
+          'Choose a screenshot or photo of the message. You can check the text '
+              'before it is sent.',
+          'Pilih tangkapan skrin atau foto mesej. Anda boleh semak teksnya '
+              'sebelum dihantar.',
+        ),
       ),
       const SizedBox(height: 16),
       FilledButton.icon(
         onPressed: _busy ? null : () => _readImage(fromCamera: false),
         icon: const Icon(Icons.photo_library),
-        label: const Text('Choose image'),
+        label: Text(context.tr('Choose image', 'Pilih imej')),
       ),
       const SizedBox(height: 8),
       OutlinedButton.icon(
         onPressed: _busy ? null : () => _readImage(fromCamera: true),
         icon: const Icon(Icons.photo_camera),
-        label: const Text('Take photo'),
+        label: Text(context.tr('Take photo', 'Ambil foto')),
       ),
       if (_busy)
         const Padding(
@@ -233,8 +320,12 @@ class _ScanTabState extends State<ScanTab> {
         ),
       const SizedBox(height: 16),
       Text(
-        'The image is read on your phone and is not uploaded. VeriFy checks '
-        'the words, not whether a photo or receipt is genuine.',
+        context.tr(
+          'The image is read on your phone and is not uploaded. VeriFy checks '
+              'the words, not whether a photo or receipt is genuine.',
+          'Imej dibaca pada telefon anda dan tidak dimuat naik. VeriFy '
+              'menyemak perkataan, bukan ketulenan foto atau resit.',
+        ),
         style: theme.textTheme.bodySmall,
       ),
     ];
@@ -243,11 +334,15 @@ class _ScanTabState extends State<ScanTab> {
   List<Widget> _textInput() {
     return [
       if (_fromImage && !_isLink)
-        const Padding(
-          padding: EdgeInsets.only(bottom: 16),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
           child: Text(
-            'Text read from your image. Fix any mistakes, especially in links, '
-            'and remove private details.',
+            context.tr(
+              'Text read from your image. Fix any mistakes, especially in '
+                  'links, and remove private details.',
+              'Teks dibaca daripada imej anda. Betulkan kesilapan, terutamanya '
+                  'pada pautan, dan buang butiran peribadi.',
+            ),
           ),
         ),
       Glass(
@@ -283,7 +378,9 @@ class _ScanTabState extends State<ScanTab> {
                   errorBorder: InputBorder.none,
                   focusedErrorBorder: InputBorder.none,
                   disabledBorder: InputBorder.none,
-                  hintText: _isLink ? 'Paste the link' : 'Paste the message',
+                  hintText: _isLink
+                      ? context.tr('Paste the link', 'Tampal pautan')
+                      : context.tr('Paste the message', 'Tampal mesej'),
                   errorText: _error,
                   errorMaxLines: 4,
                 ),
@@ -294,15 +391,17 @@ class _ScanTabState extends State<ScanTab> {
                   TextButton.icon(
                     onPressed: _busy ? null : _paste,
                     icon: const Icon(Icons.content_paste_rounded, size: 18),
-                    label: const Text('Paste'),
+                    label: Text(context.tr('Paste', 'Tampal')),
                     style: TextButton.styleFrom(
-                      backgroundColor: Colors.white70,
+                      backgroundColor: isDark(context)
+                          ? Colors.white12
+                          : Colors.white70,
                     ),
                   ),
                   TextButton.icon(
                     onPressed: _busy ? null : _clear,
                     icon: const Icon(Icons.clear, size: 18),
-                    label: const Text('Clear'),
+                    label: Text(context.tr('Clear', 'Kosongkan')),
                   ),
                 ],
               ),
@@ -318,13 +417,16 @@ class _ScanTabState extends State<ScanTab> {
                 dimension: 20,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : const Row(
+            : Row(
                 children: [
-                  SizedBox(width: 24),
+                  const SizedBox(width: 24),
                   Expanded(
-                    child: Text('Check now', textAlign: TextAlign.center),
+                    child: Text(
+                      context.tr('Check now', 'Semak sekarang'),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                  Icon(Icons.arrow_forward_rounded),
+                  const Icon(Icons.arrow_forward_rounded),
                 ],
               ),
       ),
@@ -334,9 +436,13 @@ class _ScanTabState extends State<ScanTab> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Text(
-            'VeriFy hides phone, IC and account numbers before sending text '
-            'to AI. Remove names and other '
-            'private details first.',
+            context.tr(
+              'VeriFy hides phone, IC and account numbers before sending text '
+                  'to AI. Remove names and other private details first.',
+              'VeriFy menyembunyikan nombor telefon, kad pengenalan dan akaun '
+                  'sebelum menghantar teks ke AI. Buang nama dan butiran '
+                  'peribadi lain dahulu.',
+            ),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),

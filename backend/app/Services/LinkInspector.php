@@ -71,8 +71,8 @@ class LinkInspector
         }
 
         $findings = [];
-        $add = function (int $score, string $reason) use (&$findings): void {
-            $findings[] = ['score' => $score, 'reason' => $reason];
+        $add = function (int $score, string $reason, array $values = []) use (&$findings): void {
+            $findings[] = ['score' => $score, 'reason' => __($reason, $values)];
         };
 
         if (parse_url($url, PHP_URL_USER) !== null) {
@@ -82,7 +82,7 @@ class LinkInspector
             return $findings;
         }
         if ($this->isShortener($host)) {
-            $add(25, "The shortened link ({$host}) hides where it really goes.");
+            $add(25, 'The shortened link (:host) hides where it really goes.', ['host' => $host]);
         }
         if (filter_var($host, FILTER_VALIDATE_IP)) {
             $add(40, 'The link uses a raw IP address instead of a website name.');
@@ -91,11 +91,11 @@ class LinkInspector
             $add(40, 'The website name uses look-alike characters.');
         }
         if ($brand = $this->imitatedBrand($host)) {
-            $add(45, "The website ({$host}) uses the name \"{$brand}\" but isn't its known official site.");
+            $add(45, 'The website (:host) uses the name ":brand" but isn\'t its known official site.', ['host' => $host, 'brand' => $brand]);
         }
         $ending = strrchr($host, '.') ?: '';
         if (in_array(ltrim($ending, '.'), config('verify.risky_tlds'), true)) {
-            $add(20, "Website names ending in \"{$ending}\" are common in scam links.");
+            $add(20, 'Website names ending in ":ending" are common in scam links.', ['ending' => $ending]);
         }
         if (preg_match('/\.apk$/i', (string) parse_url($url, PHP_URL_PATH))) {
             $add(50, 'The link downloads an Android app from outside the Play Store.');

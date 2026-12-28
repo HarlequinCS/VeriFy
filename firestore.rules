@@ -5,12 +5,22 @@ service cloud.firestore {
     match /users/{uid}/scans/{scanId} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly(['kind', 'content', 'verdict', 'score',
           'scam_type', 'reasons', 'advice', 'partial', 'unavailable', 'created_at'])
         && request.resource.data.content is string
         && request.resource.data.content.size() <= 1000
         && request.resource.data.verdict in ['scam', 'suspicious', 'no_threats']
+        && request.resource.data.kind in ['message', 'url']
         && request.resource.data.score is int
+        && request.resource.data.scam_type is string
+        && request.resource.data.scam_type.size() <= 30
+        && request.resource.data.reasons is list
+        && request.resource.data.reasons.size() <= 6
+        && request.resource.data.advice is list
+        && request.resource.data.advice.size() <= 6
+        && request.resource.data.unavailable is list
+        && request.resource.data.unavailable.size() <= 4
         && request.resource.data.created_at is timestamp;
     }
     // Everything else is denied by default.

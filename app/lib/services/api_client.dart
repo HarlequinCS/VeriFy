@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/profile.dart';
 import '../models/scan_result.dart';
+import '../settings.dart';
 
 /// 10.0.2.2 is the emulator's address for the host PC. Override for a phone:
 /// flutter run --dart-define=API_BASE_URL=https://example.ngrok.app/api
@@ -70,7 +72,8 @@ class ApiClient {
       'content': content,
       'scam_type': scamType,
     });
-    return body['message'] as String? ?? 'Report received.';
+    return body['message'] as String? ??
+        say('Report received.', 'Laporan diterima.');
   }
 
   Future<Trending> trending() async {
@@ -85,41 +88,84 @@ class ApiClient {
     );
   }
 
-  /// Posts when [body] is given, otherwise gets.
+  Future<Profile> profile() async => Profile.fromMap(await _send('profile'));
+
+  Future<Profile> saveProfile({String? name, required String avatar}) async =>
+      Profile.fromMap(
+        await _send('profile', {'name': name, 'avatar': avatar}, 'PUT'),
+      );
+
+  Future<Profile> saveQuiz(int percent) async =>
+      Profile.fromMap(await _send('profile/quiz', {'percent': percent}, 'PUT'));
+
+  Future<String> rate(String historyId, {required bool correct}) async {
+    final body = await _send(
+      'scan/${Uri.encodeComponent(historyId)}/feedback',
+      {'correct': correct},
+    );
+    return body['message'] as String? ?? '';
+  }
+
+  Future<Map<String, dynamic>> exportAccount() => _send('account/export');
+
+  /// Deletes the account's data. The login must be deleted afterwards.
+  Future<void> deleteAccountData() => _send('account', null, 'DELETE');
+
+  /// Posts when [body] is given, otherwise gets, unless [method] says so.
   Future<Map<String, dynamic>> _send(
     String path, [
-    Map<String, String>? body,
+    Map<String, Object?>? body,
+    String? method,
   ]) async {
     final uri = Uri.parse('$apiBaseUrl/$path');
     try {
-      final headers = {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${await getToken() ?? ''}',
-      };
+      final request =
+          http.Request(method ?? (body == null ? 'GET' : 'POST'), uri)
+            ..headers.addAll({
+              'Accept': 'application/json',
+              'Accept-Language': settings.isMalay ? 'ms' : 'en',
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ${await getToken() ?? ''}',
+            });
+      if (body != null) request.body = jsonEncode(body);
       // Longer than the server's own limits, so it can still return a partial result.
-      final response =
-          await (body == null
-                  ? _client.get(uri, headers: headers)
-                  : _client.post(uri, headers: headers, body: jsonEncode(body)))
-              .timeout(const Duration(seconds: 65));
+      final response = await _client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 65));
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode >= 200 && response.statusCode < 300) return data;
       throw ApiException(
         response.statusCode < 500 && data['message'] is String
             ? data['message'] as String
-            : 'The server had a problem. Please try again.',
+            : say(
+                'The server had a problem. Please try again.',
+                'Pelayan menghadapi masalah. Sila cuba lagi.',
+              ),
       );
     } on ApiException {
       rethrow;
     } on TimeoutException {
-      throw const ApiException('The check took too long. Please try again.');
+      throw ApiException(
+        say(
+          'That took too long. Please try again.',
+          'Ia mengambil masa terlalu lama. Sila cuba lagi.',
+        ),
+      );
     } on http.ClientException {
-      throw const ApiException(
-        "Can't reach VeriFy. Check your internet connection.",
+      throw ApiException(
+        say(
+          "Can't reach VeriFy. Check your internet connection.",
+          'VeriFy tidak dapat dihubungi. Semak sambungan internet anda.',
+        ),
       );
     } on Object {
-      throw const ApiException('Something went wrong. Please try again.');
+      throw ApiException(
+        say(
+          'Something went wrong. Please try again.',
+          'Ada masalah. Sila cuba lagi.',
+        ),
+      );
     }
   }
 }

@@ -4,60 +4,72 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const ink = Color(0xff061431);
 const navy = Color(0xff042454);
-const muted = Color(0xff364962);
 const ice = Color(0xffeff9ff);
 
-ThemeData verifyTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: navy).copyWith(
-    primary: navy,
-    onSurface: ink,
-    surface: ice,
-    onSurfaceVariant: muted,
-    error: const Color(0xffaa1524),
-  );
+const _night = Color(0xff0f2442);
+const _aqua = Color(0xff7defe7);
+
+bool isDark(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark;
+
+ThemeData verifyTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final ink = dark ? const Color(0xffeaf6ff) : const Color(0xff061431);
+  final muted = dark ? const Color(0xffb9cde0) : const Color(0xff364962);
+  final surface = dark ? _night : ice;
+  final accent = dark ? _aqua : navy;
+  final edge = dark ? const Color(0x55ffffff) : Colors.white;
+  final scheme = ColorScheme.fromSeed(seedColor: navy, brightness: brightness)
+      .copyWith(
+        primary: accent,
+        onPrimary: dark ? const Color(0xff04203a) : Colors.white,
+        onSurface: ink,
+        surface: surface,
+        onSurfaceVariant: muted,
+        error: dark ? const Color(0xffffa3a3) : const Color(0xffaa1524),
+      );
   final base = ThemeData(colorScheme: scheme, fontFamily: 'Roboto');
   final border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(18),
-    borderSide: const BorderSide(color: Colors.white, width: 1.5),
+    borderSide: BorderSide(color: edge, width: 1.5),
   );
   return base.copyWith(
     textTheme: base.textTheme
         .apply(bodyColor: ink, displayColor: ink)
         .copyWith(
-          titleMedium: const TextStyle(
+          titleMedium: TextStyle(
             fontSize: 18,
             fontFamily: 'Roboto',
             fontWeight: FontWeight.w700,
             letterSpacing: -.4,
             color: ink,
           ),
-          bodySmall: const TextStyle(
+          bodySmall: TextStyle(
             fontSize: 13,
             fontFamily: 'Roboto',
             height: 1.38,
             color: muted,
           ),
         ),
-    dialogTheme: const DialogThemeData(backgroundColor: ice),
+    dialogTheme: DialogThemeData(backgroundColor: surface),
     popupMenuTheme: PopupMenuThemeData(
-      color: ice,
+      color: surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: const Color(0xaaffffff),
+      fillColor: dark ? const Color(0x33000000) : const Color(0xaaffffff),
       border: border,
       enabledBorder: border,
-      focusedBorder: border.copyWith(borderSide: const BorderSide(color: navy)),
+      focusedBorder: border.copyWith(borderSide: BorderSide(color: accent)),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(0, 54),
         textStyle: base.textTheme.titleMedium,
-        backgroundColor: Colors.white54,
-        side: const BorderSide(color: Colors.white, width: 1.5),
+        backgroundColor: dark ? Colors.white10 : Colors.white54,
+        side: BorderSide(color: edge, width: 1.5),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -65,6 +77,7 @@ ThemeData verifyTheme() {
           FilledButton.styleFrom(
             minimumSize: const Size(0, 56),
             backgroundColor: navy,
+            foregroundColor: Colors.white,
             textStyle: const TextStyle(
               fontSize: 18,
               fontFamily: 'Roboto',
@@ -95,7 +108,8 @@ ThemeData verifyTheme() {
     ),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: ink,
+      backgroundColor: Color(0xff061431),
+      contentTextStyle: TextStyle(color: Colors.white),
     ),
   );
 }
@@ -147,6 +161,7 @@ class Glass extends StatelessWidget {
   final double radius, blur;
   @override
   Widget build(BuildContext context) {
+    final dark = isDark(context);
     final corners = BorderRadius.circular(radius);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -168,17 +183,27 @@ class Glass extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: corners,
-              border: Border.all(color: const Color(0xe6ffffff), width: 1.4),
-              gradient: const LinearGradient(
+              border: Border.all(
+                color: dark ? const Color(0x40ffffff) : const Color(0xe6ffffff),
+                width: 1.4,
+              ),
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color(0x88ffffff),
-                  Color(0x59ffffff),
-                  Color(0x77e2f7ff),
-                  Color(0x99ffffff),
-                ],
-                stops: [0, .35, .82, 1],
+                colors: dark
+                    ? const [
+                        Color(0xb3203a5c),
+                        Color(0xb3142b4a),
+                        Color(0xb3163352),
+                        Color(0xb3203a5c),
+                      ]
+                    : const [
+                        Color(0x88ffffff),
+                        Color(0x59ffffff),
+                        Color(0x77e2f7ff),
+                        Color(0x99ffffff),
+                      ],
+                stops: const [0, .35, .82, 1],
               ),
             ),
             child: Material(type: MaterialType.transparency, child: child),
@@ -194,15 +219,23 @@ class WavePage extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: SystemUiOverlayStyle.dark.copyWith(
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
+    value:
+        (isDark(context)
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark)
+            .copyWith(
+              systemNavigationBarColor: Colors.transparent,
+              systemNavigationBarIconBrightness: isDark(context)
+                  ? Brightness.light
+                  : Brightness.dark,
+            ),
     child: Scaffold(
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const RepaintBoundary(child: CustomPaint(painter: _Waves())),
+          RepaintBoundary(
+            child: CustomPaint(painter: _Waves(dark: isDark(context))),
+          ),
           SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -218,9 +251,22 @@ class WavePage extends StatelessWidget {
 }
 
 class _Waves extends CustomPainter {
-  const _Waves();
+  const _Waves({required this.dark});
+  final bool dark;
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.save();
+    _light(canvas, size);
+    canvas.restore();
+    if (dark) {
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()..color = const Color(0xd906132b),
+      );
+    }
+  }
+
+  void _light(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     canvas.drawRect(
       rect,
@@ -311,7 +357,7 @@ class _Waves extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Waves oldDelegate) => false;
+  bool shouldRepaint(_Waves oldDelegate) => oldDelegate.dark != dark;
 }
 
 class GlassSelector extends StatelessWidget {
@@ -329,6 +375,8 @@ class GlassSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nav = icons != null;
+    final ink = Theme.of(context).colorScheme.onSurface;
+    final dark = isDark(context);
     return Glass(
       radius: 40,
       blur: nav ? 10 : 14,
@@ -352,11 +400,15 @@ class GlassSelector extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(36),
-                      border: Border.all(color: Colors.white),
+                      border: Border.all(
+                        color: dark ? Colors.white30 : Colors.white,
+                      ),
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: nav
+                        colors: dark
+                            ? const [Color(0xff1d5f74), Color(0xff12465f)]
+                            : nav
                             ? const [Color(0xe6d7fffa), Color(0xb342f4df)]
                             : const [Colors.white, Color(0xcceefaff)],
                       ),
@@ -400,16 +452,19 @@ class GlassSelector extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (nav) Icon(icons![i], size: 25, color: ink),
-                              Text(
-                                labels[i],
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: ink,
-                                  fontSize: nav ? 13 : 16,
-                                  fontWeight: i == selected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  letterSpacing: -.3,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  labels[i],
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: ink,
+                                    fontSize: nav ? 13 : 16,
+                                    fontWeight: i == selected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    letterSpacing: -.3,
+                                  ),
                                 ),
                               ),
                             ],
@@ -443,3 +498,99 @@ class PageTitle extends StatelessWidget {
     ),
   );
 }
+
+/// A page opened on top of the tabs, with a back button and a title.
+class SubPage extends StatelessWidget {
+  const SubPage({super.key, required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => WavePage(
+    child: Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
+          child: Row(
+            children: [
+              const Glass(radius: 30, child: BackButton()),
+              Expanded(
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(width: 48),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+            children: children,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A titled glass panel.
+class Panel extends StatelessWidget {
+  const Panel({super.key, this.title, required this.children});
+  final String? title;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Glass(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (title != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  title!,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ...children,
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// An icon followed by text, for lists of signs and steps.
+class Point extends StatelessWidget {
+  const Point(this.text, {super.key, required this.icon, this.color});
+  final String text;
+  final IconData icon;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          size: 20,
+          color: color ?? Theme.of(context).colorScheme.primary,
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
+}
+
+void showMessage(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+void openPage(BuildContext context, Widget page) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));

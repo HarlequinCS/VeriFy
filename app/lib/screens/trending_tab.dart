@@ -4,6 +4,7 @@ import '../glass.dart';
 
 import '../models/scan_result.dart';
 import '../services/api_client.dart';
+import '../settings.dart';
 
 class TrendingTab extends StatefulWidget {
   const TrendingTab({super.key, required this.api});
@@ -36,7 +37,10 @@ class _TrendingTabState extends State<TrendingTab> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('${snapshot.error}', textAlign: TextAlign.center),
-                TextButton(onPressed: _reload, child: const Text('Try again')),
+                TextButton(
+                  onPressed: _reload,
+                  child: Text(context.tr('Try again', 'Cuba lagi')),
+                ),
               ],
             ),
           );
@@ -45,7 +49,7 @@ class _TrendingTabState extends State<TrendingTab> {
         return ListView(
           padding: const EdgeInsets.only(bottom: 16),
           children: [
-            const PageTitle('Trending'),
+            PageTitle(context.tr('Trending', 'Trend')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Glass(
@@ -54,16 +58,27 @@ class _TrendingTabState extends State<TrendingTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Reported in the last 30 days', style: heading),
+                      Text(
+                        context.tr(
+                          'Reported in the last 30 days',
+                          'Dilaporkan dalam 30 hari lalu',
+                        ),
+                        style: heading,
+                      ),
                       if (data.types.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Text('No scams have been reported yet.'),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Text(
+                            context.tr(
+                              'No scams have been reported yet.',
+                              'Belum ada scam yang dilaporkan.',
+                            ),
+                          ),
                         ),
                       for (final entry in data.types.entries)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(scamTypes[entry.key] ?? 'Other'),
+                          title: Text(scamTypeLabel(context, entry.key)),
                           trailing: Text('${entry.value}', style: heading),
                         ),
                     ],
@@ -82,7 +97,10 @@ class _TrendingTabState extends State<TrendingTab> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Websites reported by several users',
+                          context.tr(
+                            'Websites reported by several users',
+                            'Laman web dilaporkan oleh beberapa pengguna',
+                          ),
                           style: heading,
                         ),
                         for (final entry in data.domains.entries)

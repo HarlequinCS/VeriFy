@@ -2,30 +2,21 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../glass.dart';
-
-import '../services/api_client.dart';
 import '../services/auth_service.dart';
-import '../services/history_service.dart';
-import '../services/image_text_reader.dart';
+import '../services/services.dart';
+import '../settings.dart';
+import 'help_screen.dart';
 import 'history_tab.dart';
+import 'learn_tab.dart';
+import 'profile_tab.dart';
 import 'scan_tab.dart';
 import 'trending_tab.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({
-    super.key,
-    required this.user,
-    required this.auth,
-    required this.api,
-    required this.history,
-    required this.images,
-  });
+  const HomeScreen({super.key, required this.user, required this.services});
 
   final AuthUser user;
-  final AuthService auth;
-  final ApiClient api;
-  final HistoryService history;
-  final ImageTextReader images;
+  final Services services;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -33,6 +24,27 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+
+  Services get _services => widget.services;
+
+  @override
+  void initState() {
+    super.initState();
+    _services.share.addListener(_openShared);
+  }
+
+  @override
+  void dispose() {
+    _services.share.removeListener(_openShared);
+    super.dispose();
+  }
+
+  /// The Scan tab takes the shared item itself.
+  void _openShared() {
+    if (_services.share.value == null) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    setState(() => _tab = 0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,19 +60,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 const Brand(),
                 Glass(
                   radius: 28,
-                  child: PopupMenuButton<void>(
-                    icon: const Icon(CupertinoIcons.person, size: 25),
-                    tooltip: 'Account',
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        enabled: false,
-                        child: Text(widget.user.email),
-                      ),
-                      PopupMenuItem(
-                        onTap: widget.auth.signOut,
-                        child: const Text('Log out'),
-                      ),
-                    ],
+                  child: IconButton(
+                    icon: const Icon(Icons.support_rounded, size: 25),
+                    tooltip: context.tr('Help', 'Bantuan'),
+                    onPressed: () => openPage(context, const HelpScreen()),
                   ),
                 ),
               ],
@@ -72,15 +75,18 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Offstage(
                   offstage: _tab != 0,
-                  child: ScanTab(api: widget.api, images: widget.images),
+                  child: ScanTab(services: _services, user: widget.user),
                 ),
                 if (_tab == 1)
                   HistoryTab(
                     uid: widget.user.uid,
-                    history: widget.history,
-                    api: widget.api,
+                    history: _services.history,
+                    api: _services.api,
                   ),
-                if (_tab == 2) TrendingTab(api: widget.api),
+                if (_tab == 2) LearnTab(api: _services.api),
+                if (_tab == 3) TrendingTab(api: _services.api),
+                if (_tab == 4)
+                  ProfileTab(user: widget.user, services: _services),
               ],
             ),
           ),
@@ -89,11 +95,19 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(17, 8, 17, 12),
               child: GlassSelector(
                 selected: _tab,
-                labels: const ['Scan', 'History', 'Trending'],
+                labels: [
+                  context.tr('Scan', 'Imbas'),
+                  context.tr('History', 'Sejarah'),
+                  context.tr('Learn', 'Belajar'),
+                  context.tr('Trending', 'Trend'),
+                  context.tr('Profile', 'Profil'),
+                ],
                 icons: const [
                   CupertinoIcons.viewfinder,
                   CupertinoIcons.clock,
+                  CupertinoIcons.book,
                   Icons.trending_up_rounded,
+                  CupertinoIcons.person,
                 ],
                 onChanged: (tab) {
                   FocusScope.of(context).unfocus();

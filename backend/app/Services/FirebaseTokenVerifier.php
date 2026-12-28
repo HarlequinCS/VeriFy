@@ -12,8 +12,8 @@ class FirebaseTokenVerifier
 {
     private const CERTS = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
-    /** @return string The Firebase user ID. */
-    public function verify(string $token): string
+    /** @return object The checked claims. "sub" is the Firebase user ID. */
+    public function verify(string $token): object
     {
         $claims = $this->usesEmulator() ? $this->decodeUnsigned($token) : $this->decodeSigned($token);
         $project = config('verify.firebase.project_id');
@@ -28,7 +28,7 @@ class FirebaseTokenVerifier
             throw new UnexpectedValueException('Invalid Firebase token claims.');
         }
 
-        return $uid;
+        return $claims;
     }
 
     private function decodeSigned(string $token): object

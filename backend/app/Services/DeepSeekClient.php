@@ -4,6 +4,8 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 class DeepSeekClient
@@ -28,9 +30,11 @@ PROMPT;
             return null;
         }
 
+        $prompt = app()->isLocale('ms') ? str_replace('plain English', 'plain Malay', self::PROMPT) : self::PROMPT;
+
         // Scam messages are often forwarded, so reuse a recent answer to the same text.
         $content = trim(preg_replace('/\s+/u', ' ', $content) ?? $content);
-        $cacheKey = 'ai:'.hash('sha256', implode("\0", [self::PROMPT, config('verify.deepseek.model'), $kind, $content]));
+        $cacheKey = 'ai:'.hash('sha256', implode("\0", [$prompt, config('verify.deepseek.model'), $kind, $content]));
         $cached = Cache::get($cacheKey);
         if (is_array($cached)) {
             return $cached;
@@ -38,6 +42,13 @@ PROMPT;
 
         // DeepSeek documents that JSON mode can occasionally return blank content.
         for ($attempt = 0; $attempt < 2; $attempt++) {
+            $budget = 'ai-budget:'.now('Asia/Kuala_Lumpur')->toDateString();
+            if (RateLimiter::increment($budget, 90000) > config('verify.daily_ai_limit')) {
+                Log::warning('The daily AI limit has been reached.');
+
+                return null;
+            }
+
             try {
                 $response = Http::withToken(config('verify.deepseek.key'))
                     ->connectTimeout(5)
@@ -45,7 +56,7 @@ PROMPT;
                     ->post(config('verify.deepseek.url'), [
                         'model' => config('verify.deepseek.model'),
                         'messages' => [
-                            ['role' => 'system', 'content' => self::PROMPT],
+                            ['role' => 'system', 'content' => $prompt],
                             ['role' => 'user', 'content' => json_encode(
                                 ['kind' => $kind, 'content' => $content],
                                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,

@@ -13,14 +13,7 @@ class ScanHistory
 {
     public function save(string $uid, string $token, array $result): ?string
     {
-        $emulator = app()->environment('local', 'testing') ? config('verify.firebase.firestore_emulator') : null;
-        $base = $emulator ? "http://{$emulator}" : 'https://firestore.googleapis.com';
-        $url = sprintf(
-            '%s/v1/projects/%s/databases/(default)/documents/users/%s/scans',
-            $base,
-            config('verify.firebase.project_id'),
-            rawurlencode($uid),
-        );
+        $url = $this->documents().'/users/'.rawurlencode($uid).'/scans';
 
         $list = fn (array $items) => ['arrayValue' => ['values' => array_map(fn ($v) => ['stringValue' => $v], $items)]];
 
@@ -44,5 +37,40 @@ class ScanHistory
 
             return null;
         }
+    }
+
+    public function deleteAll(string $uid, string $token): bool
+    {
+        $http = Http::withToken($token)->connectTimeout(5)->timeout(15);
+
+        try {
+            // Always read the first page again, because the previous one is gone.
+            for ($page = 0; $page < 100; $page++) {
+                $names = $http->get($this->documents().'/users/'.rawurlencode($uid).'/scans', [
+                    'pageSize' => 300, 'mask.fieldPaths' => 'kind',
+                ])->throw()->json('documents.*.name') ?? [];
+                if ($names === []) {
+                    return true;
+                }
+                $http->post($this->documents().':commit', [
+                    'writes' => array_map(fn ($name) => ['delete' => $name], $names),
+                ])->throw();
+            }
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        return false;
+    }
+
+    private function documents(): string
+    {
+        $emulator = app()->environment('local', 'testing') ? config('verify.firebase.firestore_emulator') : null;
+
+        return sprintf(
+            '%s/v1/projects/%s/databases/(default)/documents',
+            $emulator ? "http://{$emulator}" : 'https://firestore.googleapis.com',
+            config('verify.firebase.project_id'),
+        );
     }
 }
