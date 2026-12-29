@@ -34,6 +34,9 @@ abstract class AuthService {
   Future<bool> checkVerified();
   Future<void> changePassword(String current, String replacement);
 
+  /// Sends a link to the new address. The email changes once it is opened.
+  Future<void> changeEmail(String password, String email);
+
   /// Proves who is using the phone before something permanent.
   Future<void> confirmPassword(String password);
   Future<void> deleteLogin();
@@ -56,7 +59,21 @@ class FirebaseAuthService implements AuthService {
   );
 
   @override
-  Future<String?> token() async => _auth.currentUser?.getIdToken();
+  Future<String?> token() async {
+    try {
+      return await _auth.currentUser?.getIdToken();
+    } on FirebaseAuthException catch (e) {
+      // Changing the email or password ends older logins.
+      const ended = {
+        'user-token-expired',
+        'invalid-user-token',
+        'user-disabled',
+        'user-not-found',
+      };
+      if (ended.contains(e.code)) await _auth.signOut();
+      return null;
+    }
+  }
 
   @override
   Future<void> signIn(String email, String password) => _guard(
@@ -102,6 +119,15 @@ class FirebaseAuthService implements AuthService {
   Future<void> changePassword(String current, String replacement) async {
     await confirmPassword(current);
     await _guard(() async => _auth.currentUser?.updatePassword(replacement));
+  }
+
+  @override
+  Future<void> changeEmail(String password, String email) async {
+    await confirmPassword(password);
+    await _guard(() async {
+      await _auth.setLanguageCode(settings.isMalay ? 'ms' : 'en');
+      await _auth.currentUser?.verifyBeforeUpdateEmail(email);
+    });
   }
 
   @override

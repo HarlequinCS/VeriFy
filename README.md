@@ -12,7 +12,7 @@ VeriFy is an Android app that checks messages, links and screenshots for signs o
 
 Only download VeriFy from this page. Anyone can copy an app, so you can check that yours is genuine:
 
-- The file's SHA-256 must match the one in the release notes: `Get-FileHash VeriFy-2.0.0.apk` (Windows) or `sha256sum VeriFy-2.0.0.apk`.
+- The file's SHA-256 must match the one in the release notes: `Get-FileHash VeriFy-2.0.1.apk` (Windows) or `sha256sum VeriFy-2.0.1.apk`.
 - From 2.0.0, the signing certificate's SHA-256 is:
   `11:4F:20:9B:90:10:77:23:5F:0F:49:40:D7:B6:DB:8A:6A:12:01:3C:84:0F:35:02:E9:03:BD:13:D4:E7:63:22`
 

@@ -13,7 +13,21 @@ String defuse(String text) => text
       RegExp('http(s?)://', caseSensitive: false),
       (match) => 'hxxp${match[1]}://',
     )
-    .replaceAllMapped(RegExp(r'(\w)\.(?=\w)'), (match) => '${match[1]}[.]');
+    .replaceAllMapped(
+      RegExp(r'\S+'),
+      (word) => _price.hasMatch(word[0]!)
+          ? word[0]!
+          : word[0]!.replaceAllMapped(
+              RegExp(r'(\w)\.(?=\w)'),
+              (match) => '${match[1]}[.]',
+            ),
+    );
+
+/// A plain amount such as RM3.50, which is not a link.
+final _price = RegExp(
+  r'^[^\w$]*(rm|myr|usd|\$)?\d[\d,]*\.\d{1,2}[^\w/:@]*$',
+  caseSensitive: false,
+);
 
 class ResultScreen extends StatefulWidget {
   const ResultScreen({super.key, required this.result, required this.api});

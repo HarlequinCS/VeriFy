@@ -296,6 +296,17 @@ class _ProfileTabState extends State<ProfileTab> {
                     () => openPage(context, const SettingsScreen()),
                   ),
                   _Item(
+                    Icons.alternate_email_rounded,
+                    context.tr('Change email', 'Tukar e-mel'),
+                    () => openPage(
+                      context,
+                      ChangeEmailScreen(
+                        auth: _services.auth,
+                        email: widget.user.email,
+                      ),
+                    ),
+                  ),
+                  _Item(
                     Icons.key_rounded,
                     context.tr('Change password', 'Tukar kata laluan'),
                     () => openPage(
@@ -576,6 +587,131 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       ),
     ],
   );
+}
+
+class ChangeEmailScreen extends StatefulWidget {
+  const ChangeEmailScreen({super.key, required this.auth, required this.email});
+
+  final AuthService auth;
+  final String email;
+
+  @override
+  State<ChangeEmailScreen> createState() => _ChangeEmailScreenState();
+}
+
+class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+  String? _sentTo;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final email = _email.text.trim();
+    if (email.toLowerCase() == widget.email.toLowerCase()) {
+      setState(
+        () => _error = context.tr(
+          'This is already your email.',
+          'Ini sudah menjadi e-mel anda.',
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.auth.changeEmail(_password.text, email);
+      if (mounted) setState(() => _sentTo = email);
+    } on AuthFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _logInAgain() async {
+    final navigator = Navigator.of(context);
+    await widget.auth.signOut();
+    navigator.popUntil((route) => route.isFirst);
+  }
+
+  @override
+  Widget build(BuildContext context) => SubPage(
+    title: context.tr('Change email', 'Tukar e-mel'),
+    children: _sentTo == null ? _form() : _sent(_sentTo!),
+  );
+
+  List<Widget> _form() => [
+    Panel(
+      children: [
+        Text(
+          context.tr(
+            'Your email now: ${widget.email}',
+            'E-mel anda sekarang: ${widget.email}',
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          decoration: InputDecoration(
+            labelText: context.tr('New email', 'E-mel baharu'),
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _password,
+          obscureText: true,
+          decoration: InputDecoration(
+            labelText: context.tr('Current password', 'Kata laluan semasa'),
+            errorText: _error,
+            errorMaxLines: 3,
+          ),
+        ),
+      ],
+    ),
+    FilledButton(
+      onPressed: _busy ? null : _send,
+      child: Text(context.tr('Send the link', 'Hantar pautan')),
+    ),
+  ];
+
+  // The wording also fits an address that already has an account, because
+  // Firebase does not reveal that.
+  List<Widget> _sent(String email) => [
+    Panel(
+      title: context.tr('Check your new email', 'Semak e-mel baharu anda'),
+      children: [
+        Text(
+          context.tr(
+            'If $email can be used, we sent it a link. Open the link, then '
+                'log in with your new email and the same password.\n\n'
+                'Your email stays the same until you open it. If nothing '
+                'arrives, check your spam folder or try another address.',
+            'Jika $email boleh digunakan, kami telah menghantar pautan. Buka '
+                'pautan itu, kemudian log masuk dengan e-mel baharu dan kata '
+                'laluan yang sama.\n\n'
+                'E-mel anda kekal sama sehingga pautan dibuka. Jika tiada '
+                'e-mel, semak folder spam atau cuba alamat lain.',
+          ),
+        ),
+      ],
+    ),
+    FilledButton(
+      onPressed: _logInAgain,
+      child: Text(context.tr("I've opened the link", 'Saya sudah buka pautan')),
+    ),
+  ];
 }
 
 class DeleteAccountScreen extends StatefulWidget {

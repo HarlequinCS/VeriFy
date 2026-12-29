@@ -65,6 +65,14 @@ class FakeAuth implements AuthService {
   Future<void> changePassword(String current, String replacement) =>
       confirmPassword(current);
 
+  String? newEmail;
+
+  @override
+  Future<void> changeEmail(String password, String email) async {
+    await confirmPassword(password);
+    newEmail = email;
+  }
+
   @override
   Future<void> confirmPassword(String password) async {
     if (password != 'correct') {
@@ -130,6 +138,7 @@ const _user = AuthUser('u1', 'a@example.com');
 Future<FakeHistory> _pump(
   WidgetTester tester, {
   AuthUser? user = _user,
+  FakeAuth? auth,
   MockClientHandler? api,
   String? imageText,
   MockClientHandler? limits,
@@ -145,7 +154,7 @@ Future<FakeHistory> _pump(
   await tester.pumpWidget(
     VerifyApp(
       services: Services(
-        auth: FakeAuth(user),
+        auth: auth ?? FakeAuth(user),
         api: ApiClient(
           getToken: () async => 'token',
           client: MockClient(
@@ -525,6 +534,39 @@ void main() {
     ]);
   });
 
+  testWidgets('changing email needs the password and a new address', (
+    tester,
+  ) async {
+    final auth = FakeAuth(_user);
+    await _pump(tester, auth: auth);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Change email'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Change email'));
+    await tester.pumpAndSettle();
+
+    Future<void> send(String email, String password) async {
+      await tester.enterText(find.byType(TextField).first, email);
+      await tester.enterText(find.byType(TextField).last, password);
+      await tester.tap(find.text('Send the link'));
+      await tester.pumpAndSettle();
+    }
+
+    await send('A@example.com', 'correct');
+    expect(find.text('This is already your email.'), findsOneWidget);
+    await send('new@example.com', 'wrong');
+    expect(find.textContaining('incorrect'), findsOneWidget);
+    expect(auth.newEmail, isNull);
+
+    await send(' new@example.com ', 'correct');
+    expect(auth.newEmail, 'new@example.com');
+    expect(find.textContaining('new@example.com'), findsOneWidget);
+    await tester.tap(find.text("I've opened the link"));
+    await tester.pumpAndSettle();
+    expect(find.text('Log in'), findsOneWidget);
+  });
+
   testWidgets('deleting an account needs the right password', (tester) async {
     final deletes = <String>[];
     await _pump(
@@ -620,6 +662,10 @@ void main() {
     expect(
       defuse('Pay at https://bad.example.xyz/a or bad.example.xyz now.'),
       'Pay at hxxps://bad[.]example[.]xyz/a or bad[.]example[.]xyz now.',
+    );
+    expect(
+      defuse('Pay RM3.50, (RM1,250.00) or 2.5% at 10.0.0.1 or 3.50.top.'),
+      'Pay RM3.50, (RM1,250.00) or 2.5% at 10[.]0[.]0[.]1 or 3[.]50[.]top.',
     );
   });
 }

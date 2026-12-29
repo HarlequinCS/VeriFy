@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.1
+
+Installs over 2.0.0. No need to uninstall.
+
+- Added Change email in Profile
+- The app icon is now the VeriFy shield
+- Shared warnings no longer change prices such as RM3.50
+
 ## 2.0.0
 
 **Uninstall 1.x before installing this version**, because it uses a new signing key. Accounts and history are kept online.

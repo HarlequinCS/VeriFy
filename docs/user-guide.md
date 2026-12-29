@@ -32,7 +32,7 @@ Tap the lifebuoy at the top of the app. Call **997** and your bank right away, k
 
 Open **Profile** to:
 
-- change your name, picture or password
+- change your name, picture, email or password
 - change the language, dark mode or text size under **Settings**
 - download your data
 - delete your account. If you no longer have the app, use the [deletion page](https://verify.chendawan.com/delete-account).
